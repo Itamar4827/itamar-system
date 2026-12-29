@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>המערכת של איתמר - ניהול משימות ולוח שנה</title>
+  <!-- Google Fonts: Heebo for crisp Hebrew typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Heebo', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Heebo', sans-serif;
+      background-color: #f4f6f9;
+      color: #1f2937;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Always keep 4 Kanban columns in ONE single horizontal row */
+    .kanban-single-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    /* Drag and drop visual feedback */
+    .drag-over-column {
+      filter: brightness(0.96);
+      outline: 2px dashed #475569;
+      outline-offset: -3px;
+    }
+    .drag-over-slot {
+      background-color: #dbeafe !important;
+      outline: 2px dashed #2563eb;
+      outline-offset: -2px;
+    }
+    .dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+
+    /* Calendar Grid */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: 60px repeat(7, minmax(120px, 1fr));
+    }
+
+    /* Smooth modal transition */
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 via-blue-600 to-emerald-500 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
+          <!-- Calendar Check Icon -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <path d="M9 16l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">המערכת של איתמר</h1>
+          <p class="text-xs text-slate-500 flex items-center gap-1.5">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            לוח משימות צבעוני + יומן שבועי מסונכרן
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Add Task Bar -->
+      <form id="quickAddForm" class="flex-1 max-w-xl flex items-center gap-2 min-w-[260px]">
+        <div class="relative flex-1">
+          <input
+            id="quickTaskInput"
+            type="text"
+            placeholder="משימה חדשה? הקלד כאן (נכנסת ישר ל-Inbox)..."
+            class="w-full pl-3 pr-4 py-2.5 text-sm bg-slate-100/90 hover:bg-slate-100 focus:bg-white border border-slate-200 focus:border-violet-500 rounded-xl outline-none transition-all"
+            required
+          />
+        </div>
+        <select
+          id="quickTaskCategory"
+          aria-label="קטגוריה"
+          class="hidden sm:block py-2.5 px-3 text-sm bg-slate-100 hover:bg-slate-200/70 border border-slate-200 rounded-xl outline-none text-slate-700 font-medium cursor-pointer transition-colors"
+        >
+          <option value="בירוקרטיה">בירוקרטיה</option>
+          <option value="רפואי">רפואי</option>
+          <option value="לימודים">לימודים</option>
+          <option value="אישי">אישי</option>
+        </select>
+        <button
+          type="submit"
+          class="px-4 py-2.5 bg-violet-600 hover:bg-violet-700 active:scale-95 text-white text-sm font-semibold rounded-xl shadow-sm shadow-violet-600/20 flex items-center gap-1.5 transition-all shrink-0 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>הוסף</span>
+        </button>
+      </form>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- SECTION 1: SINGLE-ROW 4-COLUMN COLORED KANBAN BOARD (TOP) -->
+    <section aria-labelledby="kanban-heading">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <h2 id="kanban-heading" class="text-base sm:text-lg font-bold text-slate-800">לוח משימות</h2>
+          <span class="text-xs font-medium text-slate-500 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">
+            גרור משימה בין עמודות או ישירות ללוח השנה למטה
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 font-medium">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> בירוקרטיה</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> רפואי</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> לימודים</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> אישי</span>
+        </div>
+      </div>
+
+      <!-- Horizontal scroll wrapper only for very narrow viewports; never wraps to 2x2 -->
+      <div class="overflow-x-auto pb-2">
+        <div id="kanbanBoard" class="kanban-single-row">
+          <!-- 4 colored columns rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: WEEKLY CALENDAR (BOTTOM) -->
+    <section aria-labelledby="calendar-heading" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <!-- Calendar Toolbar -->
+      <div class="px-4 sm:px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 bg-white">
+        <div class="flex items-center gap-3">
+          <h2 id="calendar-heading" class="text-base sm:text-lg font-bold text-slate-800">לוח שנה מסונכרן לטלפון</h2>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 0 1 9-9"></path>
+            </svg>
+            מסונכרן (Google Calendar)
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 rounded-lg font-medium text-slate-700">
+            <span class="w-2.5 h-2.5 rounded-sm bg-sky-600"></span>
+            אירוע מהטלפון
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 rounded-lg font-medium text-slate-700">
+            <span class="w-2.5 h-2.5 rounded-sm bg-violet-600"></span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-orange-500 -mr-1"></span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-blue-600 -mr-1"></span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-600 -mr-1"></span>
+            משימה משובצת (לפי צבע הסטטוס)
+          </span>
+          <span class="px-3 py-1 bg-blue-50 text-blue-800 font-bold rounded-lg border border-blue-100">
+            27 בדצמבר – 2 בינואר
+          </span>
+        </div>
+      </div>
+
+      <!-- Scrollable Calendar Grid -->
+      <div class="overflow-x-auto">
+        <div class="min-w-[900px]">
+          <!-- Day Headers -->
+          <div id="calendarHeader" class="cal-grid bg-slate-50/90 border-b border-slate-200 sticky top-0 z-10">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Hourly Time Grid (08:00 - 22:00) -->
+          <div id="calendarBody" class="cal-grid divide-x divide-x-reverse divide-slate-100">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TASK EDIT & SCHEDULE MODAL -->
+  <div id="taskModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden transform transition-all">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-800">עריכת משימה ושיבוץ ביומן</h3>
+        <button id="closeModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer" aria-label="סגור">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Form -->
+      <form id="modalTaskForm" class="p-5 space-y-4">
+        <input type="hidden" id="modalTaskId" />
+
+        <!-- Title -->
+        <div>
+          <label for="modalTaskTitle" class="block text-xs font-semibold text-slate-600 mb-1.5">שם המשימה</label>
+          <input
+            type="text"
+            id="modalTaskTitle"
+            required
+            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 rounded-xl outline-none transition-all"
+          />
+        </div>
+
+        <!-- Category & Status Row -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="modalTaskCategory" class="block text-xs font-semibold text-slate-600 mb-1.5">קטגוריה</label>
+            <select
+              id="modalTaskCategory"
+              class="w-full px-3 py-2.5 text-sm bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 rounded-xl outline-none cursor-pointer"
+            >
+              <option value="בירוקרטיה">בירוקרטיה</option>
+              <option value="רפואי">רפואי</option>
+              <option value="לימודים">לימודים</option>
+              <option value="אישי">אישי</option>
+            </select>
+          </div>
+          <div>
+            <label for="modalTaskStatus" class="block text-xs font-semibold text-slate-600 mb-1.5">סטטוס בלוח</label>
+            <select
+              id="modalTaskStatus"
+              class="w-full px-3 py-2.5 text-sm bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 rounded-xl outline-none cursor-pointer"
+            >
+              <option value="inbox">לא מסווג (Inbox)</option>
+              <option value="todo">לא התחלתי / בהכנה</option>
+              <option value="inprogress">בדרך</option>
+              <option value="done">סיימתי</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Schedule in Calendar Box -->
+        <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              שיבוץ בלוח השנה
+            </span>
+            <button
+              type="button"
+              id="clearScheduleBtn"
+              class="text-[11px] font-medium text-blue-700 hover:text-blue-900 underline cursor-pointer"
+            >
+              הסר מהיומן
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="modalTaskDay" class="block text-[11px] font-semibold text-blue-800 mb-1">יום</label>
+              <select
+                id="modalTaskDay"
+                class="w-full px-2.5 py-2 text-xs bg-white border border-blue-200 focus:border-blue-500 rounded-lg outline-none cursor-pointer"
+              >
+                <option value="">לא משובץ</option>
+                <option value="0">ראשון</option>
+                <option value="1">שני</option>
+                <option value="2">שלישי (היום)</option>
+                <option value="3">רביעי</option>
+                <option value="4">חמישי</option>
+                <option value="5">שישי</option>
+                <option value="6">שבת</option>
+              </select>
+            </div>
+            <div>
+              <label for="modalTaskHour" class="block text-[11px] font-semibold text-blue-800 mb-1">שעת התחלה</label>
+              <select
+                id="modalTaskHour"
+                class="w-full px-2.5 py-2 text-xs bg-white border border-blue-200 focus:border-blue-500 rounded-lg outline-none cursor-pointer"
+              >
+                <option value="">בחר שעה</option>
+                <!-- Populated by JS -->
+              </select>
+            </div>
+            <div>
+              <label for="modalTaskDuration" class="block text-[11px] font-semibold text-blue-800 mb-1">משך (שעות)</label>
+              <select
+                id="modalTaskDuration"
+                class="w-full px-2.5 py-2 text-xs bg-white border border-blue-200 focus:border-blue-500 rounded-lg outline-none cursor-pointer"
+              >
+                <option value="1">שעה אחת</option>
+                <option value="2">שעתיים</option>
+                <option value="3">3 שעות</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions Footer -->
+        <div class="pt-2 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            id="deleteTaskBtn"
+            class="px-3.5 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+          >
+            מחק משימה
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="cancelModalBtn"
+              class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+            >
+              ביטול
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm shadow-blue-600/20 transition-all cursor-pointer"
+            >
+              שמור שינויים
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 bg-slate-900 text-white text-sm font-medium rounded-xl shadow-lg opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toastMessage">נשמר בהצלחה</span>
+  </div>
+
+  <script>
+    // =========================================================
+    // STATE & DATA
+    // =========================================================
+    const DAYS = [
+      { id: 0, name: 'ראשון', date: '27', isToday: false },
+      { id: 1, name: 'שני', date: '28', isToday: false },
+      { id: 2, name: 'שלישי', date: '29', isToday: true }, // Current day
+      { id: 3, name: 'רביעי', date: '30', isToday: false },
+      { id: 4, name: 'חמישי', date: '31', isToday: false },
+      { id: 5, name: 'שישי', date: '1', isToday: false },
+      { id: 6, name: 'שבת', date: '2', isToday: false },
+    ];
+
+    // Hourly grid: 08:00 to 22:00
+    const HOURS = Array.from({ length: 15 }, (_, i) => i + 8);
+    const CURRENT_TIME_HOUR = 12; // Red indicator line at 12:xx
+
+    // Distinct full-column color themes for each of the 4 columns (RTL order)
+    const COLUMNS = [
+      {
+        id: 'inbox',
+        title: 'לא מסווג (Inbox)',
+        hint: 'משימות חדשות שנכנסו',
+        colBg: '#f3f0ff',
+        border: '#ddd6fe',
+        accent: '#7c3aed',
+        headerText: '#5b21b6',
+        badgeBg: '#ede9fe',
+        badgeText: '#6d28d9',
+        eventClass: 'bg-violet-100 hover:bg-violet-200/80 text-violet-900 border-violet-600',
+      },
+      {
+        id: 'todo',
+        title: 'לא התחלתי / בהכנה',
+        hint: 'משימות שמחכות לביצוע',
+        colBg: '#fff7ed',
+        border: '#fed7aa',
+        accent: '#ea580c',
+        headerText: '#9a3412',
+        badgeBg: '#ffedd5',
+        badgeText: '#c2410c',
+        eventClass: 'bg-orange-100 hover:bg-orange-200/80 text-orange-950 border-orange-500',
+      },
+      {
+        id: 'inprogress',
+        title: 'בדרך',
+        hint: 'בתהליך עבודה כרגע',
+        colBg: '#eff6ff',
+        border: '#bfdbfe',
+        accent: '#2563eb',
+        headerText: '#1e40af',
+        badgeBg: '#dbeafe',
+        badgeText: '#1d4ed8',
+        eventClass: 'bg-blue-100 hover:bg-blue-200/80 text-blue-950 border-blue-600',
+      },
+      {
+        id: 'done',
+        title: 'סיימתי',
+        hint: 'הושלם בהצלחה!',
+        colBg: '#ecfdf5',
+        border: '#a7f3d0',
+        accent: '#059669',
+        headerText: '#065f46',
+        badgeBg: '#d1fae5',
+        badgeText: '#047857',
+        eventClass: 'bg-emerald-100 hover:bg-emerald-200/80 text-emerald-950 border-emerald-600 opacity-85 line-through',
+      },
+    ];
+
+    const CATEGORY_STYLES = {
+      'בירוקרטיה': 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+      'רפואי': 'bg-rose-50 text-rose-700 border-rose-200/70',
+      'לימודים': 'bg-amber-50 text-amber-700 border-amber-200/70',
+      'אישי': 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+    };
+
+    // Pre-loaded phone-synced events (Google Calendar style)
+    const PHONE_EVENTS = [
+      { id: 'ev-1', title: 'אימון כוח - אייקון', day: 0, hour: 18, color: 'bg-sky-600 text-white' },
+      { id: 'ev-2', title: 'הרצאה במדעי החיים', day: 1, hour: 10, color: 'bg-cyan-700 text-white' },
+      { id: 'ev-3', title: 'אימון כוח - אייקון', day: 2, hour: 18, color: 'bg-sky-600 text-white' },
+      { id: 'ev-4', title: 'הרצאה במדעי החיים', day: 3, hour: 12, color: 'bg-cyan-700 text-white' },
+      { id: 'ev-5', title: 'כדורסל עם חברים', day: 4, hour: 19, color: 'bg-teal-600 text-white' },
+    ];
+
+    // Default initial tasks matching user context
+    const DEFAULT_TASKS = [
+      {
+        id: 'task-1',
+        title: 'לסגור דרכון גרמני',
+        category: 'בירוקרטיה',
+        status: 'inbox',
+        day: null,
+        hour: null,
+        duration: 1,
+      },
+      {
+        id: 'task-2',
+        title: 'לקבוע תור לרופא שיניים',
+        category: 'רפואי',
+        status: 'todo',
+        day: 3,
+        hour: 10,
+        duration: 1,
+      },
+      {
+        id: 'task-3',
+        title: 'להגיש טופס לאוניברסיטה',
+        category: 'לימודים',
+        status: 'inprogress',
+        day: 2,
+        hour: 14,
+        duration: 1,
+      },
+      {
+        id: 'task-4',
+        title: 'אימון כוח',
+        category: 'אישי',
+        status: 'done',
+        day: 0,
+        hour: 17,
+        duration: 1,
+      },
+    ];
+
+    let tasks = [];
+    let draggedTaskId = null;
+
+    // Load from localStorage safely
+    function loadTasks() {
+      try {
+        const saved = localStorage.getItem('itamar_tasks_v2');
+        tasks = saved ? JSON.parse(saved) : [...DEFAULT_TASKS];
+      } catch (e) {
+        tasks = [...DEFAULT_TASKS];
+      }
+    }
+
+    function saveTasks() {
+      try {
+        localStorage.setItem('itamar_tasks_v2', JSON.stringify(tasks));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    // =========================================================
+    // RENDERING: SINGLE-ROW COLORED KANBAN BOARD
+    // =========================================================
+    function renderKanban() {
+      const board = document.getElementById('kanbanBoard');
+      board.innerHTML = '';
+
+      COLUMNS.forEach(col => {
+        const colTasks = tasks.filter(t => t.status === col.id);
+
+        const colEl = document.createElement('div');
+        colEl.className = 'flex flex-col rounded-2xl p-3 border min-h-[270px] transition-all shadow-sm';
+        colEl.style.backgroundColor = col.colBg;
+        colEl.style.borderColor = col.border;
+        colEl.style.borderTopWidth = '4px';
+        colEl.style.borderTopColor = col.accent;
+        colEl.dataset.status = col.id;
+
+        // Drag and Drop events for column
+        colEl.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          colEl.classList.add('drag-over-column');
+        });
+        colEl.addEventListener('dragleave', () => {
+          colEl.classList.remove('drag-over-column');
+        });
+        colEl.addEventListener('drop', (e) => {
+          e.preventDefault();
+          colEl.classList.remove('drag-over-column');
+          const id = e.dataTransfer.getData('text/plain') || draggedTaskId;
+          if (id) moveTaskToStatus(id, col.id);
+        });
+
+        // Column Header
+        colEl.innerHTML = `
+          <div class="flex items-center justify-between mb-3 px-1 pb-2 border-b" style="border-color: ${col.border};">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${col.accent};"></span>
+              <h3 class="text-sm font-bold leading-tight" style="color: ${col.headerText};">${col.title}</h3>
+            </div>
+            <span class="text-xs font-extrabold px-2 py-0.5 rounded-full shrink-0" style="background-color: ${col.badgeBg}; color: ${col.badgeText};">
+              ${colTasks.length}
+            </span>
+          </div>
+          <div class="flex-1 space-y-2.5" data-col-list="${col.id}"></div>
+        `;
+
+        const listEl = colEl.querySelector(`[data-col-list="${col.id}"]`);
+
+        if (colTasks.length === 0) {
+          const emptyEl = document.createElement('div');
+          emptyEl.className = 'h-24 flex items-center justify-center rounded-xl border border-dashed text-xs text-center px-3 font-medium';
+          emptyEl.style.borderColor = col.border;
+          emptyEl.style.color = col.headerText;
+          emptyEl.style.opacity = '0.7';
+          emptyEl.textContent = col.hint;
+          listEl.appendChild(emptyEl);
+        } else {
+          colTasks.forEach(task => {
+            listEl.appendChild(createTaskCard(task, col));
+          });
+        }
+
+        board.appendChild(colEl);
+      });
+    }
+
+    function createTaskCard(task, col) {
+      const card = document.createElement('div');
+      card.className = 'bg-white rounded-xl p-3 border border-white/80 shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing group';
+      card.style.borderRightWidth = '3px';
+      card.style.borderRightColor = col.accent;
+      card.draggable = true;
+      card.dataset.taskId = task.id;
+
+      // Drag handlers
+      card.addEventListener('dragstart', (e) => {
+        draggedTaskId = task.id;
+        e.dataTransfer.setData('text/plain', task.id);
+        card.classList.add('dragging');
+      });
+      card.addEventListener('dragend', () => {
+        card.classList.remove('dragging');
+        draggedTaskId = null;
+      });
+
+      // Click opens edit/schedule modal
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('select')) return;
+        openModal(task.id);
+      });
+
+      const catClass = CATEGORY_STYLES[task.category] || 'bg-slate-100 text-slate-700 border-slate-200';
+      const isScheduled = task.day !== null && task.hour !== null;
+      const dayName = isScheduled ? DAYS[task.day]?.name : '';
+      const timeStr = isScheduled ? `${String(task.hour).padStart(2, '0')}:00` : '';
+
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <span class="text-sm font-semibold text-slate-800 leading-snug ${task.status === 'done' ? 'line-through text-slate-400' : ''}">
+            ${escapeHtml(task.title)}
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${catClass}">
+            ${escapeHtml(task.category)}
+          </span>
+          ${isScheduled ? `
+            <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md" style="background-color: ${col.badgeBg}; color: ${col.badgeText};">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15 15"></polyline>
+              </svg>
+              ${dayName}, ${timeStr}
+            </span>
+          ` : `
+            <span class="text-[11px] text-slate-400 px-1 py-0.5">לא משובץ</span>
+          `}
+        </div>
+
+        <!-- Quick Status Switcher -->
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+          <select
+            aria-label="שנה סטטוס"
+            class="text-[11px] font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 outline-none cursor-pointer transition-colors flex-1"
+            data-status-select="${task.id}"
+          >
+            ${COLUMNS.map(c => `<option value="${c.id}" ${task.status === c.id ? 'selected' : ''}>${c.title}</option>`).join('')}
+          </select>
+        </div>
+      `;
+
+      const select = card.querySelector(`[data-status-select="${task.id}"]`);
+      select.addEventListener('change', (e) => {
+        e.stopPropagation();
+        moveTaskToStatus(task.id, e.target.value);
+      });
+
+      return card;
+    }
+
+    // =========================================================
+    // RENDERING: WEEKLY CALENDAR
+    // =========================================================
+    function renderCalendar() {
+      const header = document.getElementById('calendarHeader');
+      const body = document.getElementById('calendarBody');
+      header.innerHTML = '';
+      body.innerHTML = '';
+
+      // Top-right corner empty cell (time column)
+      const corner = document.createElement('div');
+      corner.className = 'p-3 text-[11px] font-semibold text-slate-400 flex items-end justify-center border-l border-slate-200';
+      corner.textContent = 'שעה';
+      header.appendChild(corner);
+
+      // Day headers
+      DAYS.forEach(day => {
+        const dayEl = document.createElement('div');
+        dayEl.className = `py-3 px-2 text-center border-l border-slate-200/70 ${day.isToday ? 'bg-blue-50/70' : ''}`;
+        dayEl.innerHTML = `
+          <div class="text-xs font-medium ${day.isToday ? 'text-blue-700 font-bold' : 'text-slate-500'}">${day.name}</div>
+          <div class="mt-1 inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold ${day.isToday ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-800'}">
+            ${day.date}
+          </div>
+        `;
+        header.appendChild(dayEl);
+      });
+
+      // Hourly rows
+      HOURS.forEach(hour => {
+        // Time label cell
+        const timeCell = document.createElement('div');
+        timeCell.className = 'h-16 px-2 pt-1.5 text-[11px] font-medium text-slate-400 text-center border-t border-slate-100 bg-slate-50/40 select-none relative';
+        timeCell.textContent = `${String(hour).padStart(2, '0')}:00`;
+        body.appendChild(timeCell);
+
+        // Day cells for this hour
+        DAYS.forEach(day => {
+          const slot = document.createElement('div');
+          slot.className = `h-16 p-1 border-t border-slate-100 relative transition-colors ${day.isToday ? 'bg-blue-50/20' : 'bg-white hover:bg-slate-50/70'}`;
+          slot.dataset.day = day.id;
+          slot.dataset.hour = hour;
+
+          // Current-time red indicator line on today's column
+          if (day.isToday && hour === CURRENT_TIME_HOUR) {
+            const indicator = document.createElement('div');
+            indicator.className = 'absolute left-0 right-0 top-[15%] h-0.5 bg-red-500 z-20 pointer-events-none flex items-center';
+            indicator.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-red-500 -mr-1"></span>';
+            slot.appendChild(indicator);
+          }
+
+          // Allow dropping tasks onto calendar time slots
+          slot.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            slot.classList.add('drag-over-slot');
+          });
+          slot.addEventListener('dragleave', () => {
+            slot.classList.remove('drag-over-slot');
+          });
+          slot.addEventListener('drop', (e) => {
+            e.preventDefault();
+            slot.classList.remove('drag-over-slot');
+            const id = e.dataTransfer.getData('text/plain') || draggedTaskId;
+            if (id) scheduleTask(id, day.id, hour);
+          });
+
+          // Render phone-synced events in this slot
+          const slotEvents = PHONE_EVENTS.filter(ev => ev.day === day.id && ev.hour === hour);
+          slotEvents.forEach(ev => {
+            const evEl = document.createElement('div');
+            evEl.className = `${ev.color} rounded-lg px-2 py-1 text-[11px] font-semibold shadow-sm leading-tight h-full flex flex-col justify-between overflow-hidden`;
+            evEl.innerHTML = `
+              <span class="truncate">${escapeHtml(ev.title)}</span>
+              <span class="text-[10px] opacity-85 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>
+                מהטלפון
+              </span>
+            `;
+            slot.appendChild(evEl);
+          });
+
+          // Render scheduled tasks in this slot (matching their column status color)
+          const slotTasks = tasks.filter(t => t.day === day.id && t.hour === hour);
+          slotTasks.forEach(task => {
+            const col = COLUMNS.find(c => c.id === task.status) || COLUMNS[0];
+            const duration = Number(task.duration) || 1;
+            const taskEl = document.createElement('button');
+            taskEl.type = 'button';
+            taskEl.draggable = true;
+            taskEl.className = `w-full text-right rounded-lg px-2 py-1 text-[11px] font-semibold shadow-sm border-r-4 transition-all cursor-pointer flex flex-col justify-between overflow-hidden relative z-10 ${col.eventClass}`;
+            if (duration > 1) {
+              taskEl.style.height = `calc(${duration * 100}% + ${(duration - 1) * 8}px)`;
+            } else {
+              taskEl.style.height = '100%';
+            }
+            taskEl.innerHTML = `
+              <span class="truncate">${escapeHtml(task.title)}</span>
+              <span class="text-[10px] font-medium opacity-80">
+                ${col.title}${duration > 1 ? ` · ${duration} ש'` : ''}
+              </span>
+            `;
+            taskEl.addEventListener('click', () => openModal(task.id));
+            taskEl.addEventListener('dragstart', (e) => {
+              draggedTaskId = task.id;
+              e.dataTransfer.setData('text/plain', task.id);
+            });
+            slot.appendChild(taskEl);
+          });
+
+          body.appendChild(slot);
+        });
+      });
+    }
+
+    // =========================================================
+    // ACTIONS
+    // =========================================================
+    function moveTaskToStatus(taskId, newStatus) {
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.status = newStatus;
+      saveTasks();
+      renderAll();
+      const colName = COLUMNS.find(c => c.id === newStatus)?.title || '';
+      showToast(`עודכן ל"${colName}"`);
+    }
+
+    function scheduleTask(taskId, day, hour) {
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.day = Number(day);
+      task.hour = Number(hour);
+      saveTasks();
+      renderAll();
+      showToast(`שובץ ליום ${DAYS[day].name} בשעה ${String(hour).padStart(2, '0')}:00`);
+    }
+
+    function renderAll() {
+      renderKanban();
+      renderCalendar();
+    }
+
+    // =========================================================
+    // MODAL LOGIC
+    // =========================================================
+    const modal = document.getElementById('taskModal');
+    const modalForm = document.getElementById('modalTaskForm');
+    const modalHourSelect = document.getElementById('modalTaskHour');
+
+    // Populate modal hour options
+    HOURS.forEach(h => {
+      const opt = document.createElement('option');
+      opt.value = h;
+      opt.textContent = `${String(h).padStart(2, '0')}:00`;
+      modalHourSelect.appendChild(opt);
+    });
+
+    function openModal(taskId) {
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      document.getElementById('modalTaskId').value = task.id;
+      document.getElementById('modalTaskTitle').value = task.title;
+      document.getElementById('modalTaskCategory').value = task.category;
+      document.getElementById('modalTaskStatus').value = task.status;
+      document.getElementById('modalTaskDay').value = task.day !== null ? String(task.day) : '';
+      document.getElementById('modalTaskHour').value = task.hour !== null ? String(task.hour) : '';
+      document.getElementById('modalTaskDuration').value = String(task.duration || 1);
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.getElementById('clearScheduleBtn').addEventListener('click', () => {
+      document.getElementById('modalTaskDay').value = '';
+      document.getElementById('modalTaskHour').value = '';
+    });
+
+    document.getElementById('deleteTaskBtn').addEventListener('click', () => {
+      const id = document.getElementById('modalTaskId').value;
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks();
+      renderAll();
+      closeModal();
+      showToast('המשימה נמחקה');
+    });
+
+    modalForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('modalTaskId').value;
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+
+      task.title = document.getElementById('modalTaskTitle').value.trim();
+      task.category = document.getElementById('modalTaskCategory').value;
+      task.status = document.getElementById('modalTaskStatus').value;
+      task.duration = Number(document.getElementById('modalTaskDuration').value) || 1;
+
+      const dayVal = document.getElementById('modalTaskDay').value;
+      const hourVal = document.getElementById('modalTaskHour').value;
+      if (dayVal !== '' && hourVal !== '') {
+        task.day = Number(dayVal);
+        task.hour = Number(hourVal);
+      } else {
+        task.day = null;
+        task.hour = null;
+      }
+
+      saveTasks();
+      renderAll();
+      closeModal();
+      showToast('המשימה עודכנה בהצלחה');
+    });
+
+    // =========================================================
+    // QUICK ADD FORM
+    // =========================================================
+    document.getElementById('quickAddForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('quickTaskInput');
+      const category = document.getElementById('quickTaskCategory').value;
+      const title = input.value.trim();
+      if (!title) return;
+
+      const newTask = {
+        id: 'task-' + Date.now(),
+        title,
+        category,
+        status: 'inbox',
+        day: null,
+        hour: null,
+        duration: 1,
+      };
+
+      tasks.unshift(newTask);
+      saveTasks();
+      renderAll();
+      input.value = '';
+      showToast('נוסף לעמודת "לא מסווג (Inbox)"');
+    });
+
+    // =========================================================
+    // UTILITIES
+    // =========================================================
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none');
+        toast.classList.remove('opacity-100');
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================
+    // INIT
+    // =========================================================
+    loadTasks();
+    renderAll();
+  </script>
+</body>
+</html>
