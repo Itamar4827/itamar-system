@@ -100,7 +100,7 @@
           <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">המערכת של איתמר</h1>
           <p class="text-xs text-slate-500 flex items-center gap-1.5">
             <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            לוח משימות צבעוני + יומן שבועי מסונכרן
+            לוח משימות צבעוני + יומן שבועי
           </p>
         </div>
       </div>
@@ -172,20 +172,10 @@
       <!-- Calendar Toolbar -->
       <div class="px-4 sm:px-6 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 bg-white">
         <div class="flex items-center gap-3">
-          <h2 id="calendar-heading" class="text-base sm:text-lg font-bold text-slate-800">לוח שנה מסונכרן לטלפון</h2>
-          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 0 1 9-9"></path>
-            </svg>
-            מסונכרן (Google Calendar)
-          </span>
+          <h2 id="calendar-heading" class="text-base sm:text-lg font-bold text-slate-800">לוח שנה שבועי</h2>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 rounded-lg font-medium text-slate-700">
-            <span class="w-2.5 h-2.5 rounded-sm bg-sky-600"></span>
-            אירוע מהטלפון
-          </span>
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 rounded-lg font-medium text-slate-700">
             <span class="w-2.5 h-2.5 rounded-sm bg-violet-600"></span>
             <span class="w-2.5 h-2.5 rounded-sm bg-orange-500 -mr-1"></span>
@@ -193,9 +183,12 @@
             <span class="w-2.5 h-2.5 rounded-sm bg-emerald-600 -mr-1"></span>
             משימה משובצת (לפי צבע הסטטוס)
           </span>
-          <span class="px-3 py-1 bg-blue-50 text-blue-800 font-bold rounded-lg border border-blue-100">
-            27 בדצמבר – 2 בינואר
-          </span>
+          <div class="flex items-center gap-1">
+            <button type="button" id="prevWeekBtn" aria-label="שבוע קודם" class="w-8 h-8 text-base font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">›</button>
+            <span id="weekLabel" class="px-3 py-1 bg-blue-50 text-blue-800 font-bold rounded-lg border border-blue-100"></span>
+            <button type="button" id="nextWeekBtn" aria-label="שבוע הבא" class="w-8 h-8 text-base font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">‹</button>
+            <button type="button" id="todayBtn" class="px-3 h-8 font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">היום</button>
+          </div>
         </div>
       </div>
 
@@ -295,20 +288,12 @@
           </div>
           <div class="grid grid-cols-3 gap-2.5">
             <div>
-              <label for="modalTaskDay" class="block text-[11px] font-semibold text-blue-800 mb-1">יום</label>
-              <select
+              <label for="modalTaskDay" class="block text-[11px] font-semibold text-blue-800 mb-1">תאריך</label>
+              <input
+                type="date"
                 id="modalTaskDay"
-                class="w-full px-2.5 py-2 text-xs bg-white border border-blue-200 focus:border-blue-500 rounded-lg outline-none cursor-pointer"
-              >
-                <option value="">לא משובץ</option>
-                <option value="0">ראשון</option>
-                <option value="1">שני</option>
-                <option value="2">שלישי (היום)</option>
-                <option value="3">רביעי</option>
-                <option value="4">חמישי</option>
-                <option value="5">שישי</option>
-                <option value="6">שבת</option>
-              </select>
+                class="w-full px-1.5 py-2 text-xs bg-white border border-blue-200 focus:border-blue-500 rounded-lg outline-none cursor-pointer"
+              />
             </div>
             <div>
               <label for="modalTaskHour" class="block text-[11px] font-semibold text-blue-800 mb-1">שעת התחלה</label>
@@ -375,19 +360,33 @@
     // =========================================================
     // STATE & DATA
     // =========================================================
-    const DAYS = [
-      { id: 0, name: 'ראשון', date: '27', isToday: false },
-      { id: 1, name: 'שני', date: '28', isToday: false },
-      { id: 2, name: 'שלישי', date: '29', isToday: true }, // Current day
-      { id: 3, name: 'רביעי', date: '30', isToday: false },
-      { id: 4, name: 'חמישי', date: '31', isToday: false },
-      { id: 5, name: 'שישי', date: '1', isToday: false },
-      { id: 6, name: 'שבת', date: '2', isToday: false },
-    ];
+    const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+    let weekOffset = 0; // 0 = current week
+
+    function toISO(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function fromISO(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    // The seven days (Sunday to Saturday) of the displayed week
+    function getWeekDays() {
+      const now = new Date();
+      const todayISO = toISO(now);
+      return DAY_NAMES.map((name, i) => {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + i + weekOffset * 7);
+        const iso = toISO(d);
+        return { iso, name, dateObj: d, date: d.getDate(), isToday: iso === todayISO };
+      });
+    }
+    function formatDay(iso) {
+      const d = fromISO(iso);
+      return `${DAY_NAMES[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}`;
+    }
 
     // Hourly grid: 08:00 to 22:00
     const HOURS = Array.from({ length: 15 }, (_, i) => i + 8);
-    const CURRENT_TIME_HOUR = 12; // Red indicator line at 12:xx
 
     // Distinct full-column color themes for each of the 4 columns (RTL order)
     const COLUMNS = [
@@ -448,15 +447,6 @@
       'אישי': 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
     };
 
-    // Pre-loaded phone-synced events (Google Calendar style)
-    const PHONE_EVENTS = [
-      { id: 'ev-1', title: 'אימון כוח - אייקון', day: 0, hour: 18, color: 'bg-sky-600 text-white' },
-      { id: 'ev-2', title: 'הרצאה במדעי החיים', day: 1, hour: 10, color: 'bg-cyan-700 text-white' },
-      { id: 'ev-3', title: 'אימון כוח - אייקון', day: 2, hour: 18, color: 'bg-sky-600 text-white' },
-      { id: 'ev-4', title: 'הרצאה במדעי החיים', day: 3, hour: 12, color: 'bg-cyan-700 text-white' },
-      { id: 'ev-5', title: 'כדורסל עם חברים', day: 4, hour: 19, color: 'bg-teal-600 text-white' },
-    ];
-
     // Default initial tasks matching user context
     const DEFAULT_TASKS = [
       {
@@ -464,7 +454,7 @@
         title: 'לסגור דרכון גרמני',
         category: 'בירוקרטיה',
         status: 'inbox',
-        day: null,
+        date: null,
         hour: null,
         duration: 1,
       },
@@ -473,7 +463,7 @@
         title: 'לקבוע תור לרופא שיניים',
         category: 'רפואי',
         status: 'todo',
-        day: 3,
+        date: '2026-12-30',
         hour: 10,
         duration: 1,
       },
@@ -482,7 +472,7 @@
         title: 'להגיש טופס לאוניברסיטה',
         category: 'לימודים',
         status: 'inprogress',
-        day: 2,
+        date: '2026-12-29',
         hour: 14,
         duration: 1,
       },
@@ -491,7 +481,7 @@
         title: 'אימון כוח',
         category: 'אישי',
         status: 'done',
-        day: 0,
+        date: '2026-12-27',
         hour: 17,
         duration: 1,
       },
@@ -508,6 +498,13 @@
       } catch (e) {
         tasks = [...DEFAULT_TASKS];
       }
+      // Older saved tasks kept only a weekday of the week of 27.12.2026
+      tasks.forEach(t => {
+        if (t.date === undefined) {
+          t.date = t.day === null || t.day === undefined ? null : toISO(new Date(2026, 11, 27 + Number(t.day)));
+          delete t.day;
+        }
+      });
     }
 
     function saveTasks() {
@@ -611,8 +608,8 @@
       });
 
       const catClass = CATEGORY_STYLES[task.category] || 'bg-slate-100 text-slate-700 border-slate-200';
-      const isScheduled = task.day !== null && task.hour !== null;
-      const dayName = isScheduled ? DAYS[task.day]?.name : '';
+      const isScheduled = task.date !== null && task.hour !== null;
+      const dayName = isScheduled ? formatDay(task.date) : '';
       const timeStr = isScheduled ? `${String(task.hour).padStart(2, '0')}:00` : '';
 
       card.innerHTML = `
@@ -668,6 +665,10 @@
       const body = document.getElementById('calendarBody');
       header.innerHTML = '';
       body.innerHTML = '';
+      const days = getWeekDays();
+      const now = new Date();
+      const fmt = d => d.toLocaleDateString('he-IL', { day: 'numeric', month: 'long' });
+      document.getElementById('weekLabel').textContent = `${fmt(days[0].dateObj)} – ${fmt(days[6].dateObj)}`;
 
       // Top-right corner empty cell (time column)
       const corner = document.createElement('div');
@@ -676,7 +677,7 @@
       header.appendChild(corner);
 
       // Day headers
-      DAYS.forEach(day => {
+      days.forEach(day => {
         const dayEl = document.createElement('div');
         dayEl.className = `py-3 px-2 text-center border-l border-slate-200/70 ${day.isToday ? 'bg-blue-50/70' : ''}`;
         dayEl.innerHTML = `
@@ -697,16 +698,17 @@
         body.appendChild(timeCell);
 
         // Day cells for this hour
-        DAYS.forEach(day => {
+        days.forEach(day => {
           const slot = document.createElement('div');
           slot.className = `h-16 p-1 border-t border-slate-100 relative transition-colors ${day.isToday ? 'bg-blue-50/20' : 'bg-white hover:bg-slate-50/70'}`;
-          slot.dataset.day = day.id;
+          slot.dataset.date = day.iso;
           slot.dataset.hour = hour;
 
           // Current-time red indicator line on today's column
-          if (day.isToday && hour === CURRENT_TIME_HOUR) {
+          if (day.isToday && hour === now.getHours()) {
             const indicator = document.createElement('div');
-            indicator.className = 'absolute left-0 right-0 top-[15%] h-0.5 bg-red-500 z-20 pointer-events-none flex items-center';
+            indicator.className = 'absolute left-0 right-0 h-0.5 bg-red-500 z-20 pointer-events-none flex items-center';
+            indicator.style.top = `${(now.getMinutes() / 60) * 100}%`;
             indicator.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-red-500 -mr-1"></span>';
             slot.appendChild(indicator);
           }
@@ -723,26 +725,11 @@
             e.preventDefault();
             slot.classList.remove('drag-over-slot');
             const id = e.dataTransfer.getData('text/plain') || draggedTaskId;
-            if (id) scheduleTask(id, day.id, hour);
-          });
-
-          // Render phone-synced events in this slot
-          const slotEvents = PHONE_EVENTS.filter(ev => ev.day === day.id && ev.hour === hour);
-          slotEvents.forEach(ev => {
-            const evEl = document.createElement('div');
-            evEl.className = `${ev.color} rounded-lg px-2 py-1 text-[11px] font-semibold shadow-sm leading-tight h-full flex flex-col justify-between overflow-hidden`;
-            evEl.innerHTML = `
-              <span class="truncate">${escapeHtml(ev.title)}</span>
-              <span class="text-[10px] opacity-85 flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-white/90"></span>
-                מהטלפון
-              </span>
-            `;
-            slot.appendChild(evEl);
+            if (id) scheduleTask(id, day.iso, hour);
           });
 
           // Render scheduled tasks in this slot (matching their column status color)
-          const slotTasks = tasks.filter(t => t.day === day.id && t.hour === hour);
+          const slotTasks = tasks.filter(t => t.date === day.iso && t.hour === hour);
           slotTasks.forEach(task => {
             const col = COLUMNS.find(c => c.id === task.status) || COLUMNS[0];
             const duration = Number(task.duration) || 1;
@@ -787,14 +774,14 @@
       showToast(`עודכן ל"${colName}"`);
     }
 
-    function scheduleTask(taskId, day, hour) {
+    function scheduleTask(taskId, date, hour) {
       const task = tasks.find(t => t.id === taskId);
       if (!task) return;
-      task.day = Number(day);
+      task.date = date;
       task.hour = Number(hour);
       saveTasks();
       renderAll();
-      showToast(`שובץ ליום ${DAYS[day].name} בשעה ${String(hour).padStart(2, '0')}:00`);
+      showToast(`שובץ ליום ${formatDay(date)} בשעה ${String(hour).padStart(2, '0')}:00`);
     }
 
     function renderAll() {
@@ -825,7 +812,7 @@
       document.getElementById('modalTaskTitle').value = task.title;
       document.getElementById('modalTaskCategory').value = task.category;
       document.getElementById('modalTaskStatus').value = task.status;
-      document.getElementById('modalTaskDay').value = task.day !== null ? String(task.day) : '';
+      document.getElementById('modalTaskDay').value = task.date || '';
       document.getElementById('modalTaskHour').value = task.hour !== null ? String(task.hour) : '';
       document.getElementById('modalTaskDuration').value = String(task.duration || 1);
 
@@ -872,10 +859,10 @@
       const dayVal = document.getElementById('modalTaskDay').value;
       const hourVal = document.getElementById('modalTaskHour').value;
       if (dayVal !== '' && hourVal !== '') {
-        task.day = Number(dayVal);
+        task.date = dayVal;
         task.hour = Number(hourVal);
       } else {
-        task.day = null;
+        task.date = null;
         task.hour = null;
       }
 
@@ -900,7 +887,7 @@
         title,
         category,
         status: 'inbox',
-        day: null,
+        date: null,
         hour: null,
         duration: 1,
       };
@@ -940,8 +927,14 @@
     // =========================================================
     // INIT
     // =========================================================
+    document.getElementById('prevWeekBtn').addEventListener('click', () => { weekOffset--; renderCalendar(); });
+    document.getElementById('nextWeekBtn').addEventListener('click', () => { weekOffset++; renderCalendar(); });
+    document.getElementById('todayBtn').addEventListener('click', () => { weekOffset = 0; renderCalendar(); });
+
     loadTasks();
     renderAll();
+    // Keep the current-time line and "today" correct while the page stays open
+    setInterval(() => { if (!draggedTaskId) renderCalendar(); }, 60000);
   </script>
 </body>
 </html>
